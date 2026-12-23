@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Santa's Emergency Sleigh Repair: Steer Gloucester Bay 1</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & INDUSTRIAL HOLIDAY THEME
+       ========================================================================= */
+    :root {
+      --bg-navy: #090d16;
+      --bg-carbon: #111827;
+      --panel-dark: #161f30;
+      --panel-metal: #1e293b;
+      --border-steel: #334155;
+      --neon-green: #22ff88;
+      --amber: #ffaa00;
+      --candy-red: #e61938;
+      --gold: #ffd166;
+      --ice-blue: #38bdf8;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-navy);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      /* Subtle carbon-fibre weave texture */
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(34, 255, 136, 0.08), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(255, 170, 0, 0.07), transparent 40%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 2px, transparent 2px, transparent 6px),
+        repeating-linear-gradient(-45deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 2px, transparent 2px, transparent 6px);
+      background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px;
+    }
+
+    /* Full-screen particle & fireworks canvas */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* Shimmer sweep overlay for Mark's QC buffing */
+    #shimmerOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      opacity: 0;
+      background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,0.35) 48%, rgba(34,255,136,0.35) 52%, transparent 75%);
+      transform: translateX(-120%);
+    }
+    #shimmerOverlay.sweeping {
+      animation: shimmerSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes shimmerSweep {
+      0% { opacity: 1; transform: translateX(-120%); }
+      100% { opacity: 0; transform: translateX(120%); }
+    }
+
+    /* Hazard stripe utility */
+    .hazard-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--amber),
+        var(--amber) 12px,
+        #111827 12px,
+        #111827 24px
+      );
+    }
+
+    /* =========================================================================
+       1. OPENING SCREEN: CLOCK-IN WORK ORDER OVERLAY
+       ========================================================================= */
+    #clockInOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(230, 25, 56, 0.16), transparent 60%),
+        rgba(7, 10, 18, 0.96);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #clockInOverlay.hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    .clipboard-card {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(160deg, #1b2436 0%, #101726 100%);
+      border: 2px solid #3b4b66;
+      border-radius: 18px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(255, 170, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      padding-top: 14px;
+    }
+
+    .clipboard-clip {
+      width: 110px;
+      height: 22px;
+      margin: -6px auto 8px;
+      background: linear-gradient(180deg, #facc15 0%, #b45309 100%);
+      border-radius: 8px;
+      border: 2px solid #78350f;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+      position: relative;
+    }
+    .clipboard-clip::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 6px;
+      border-radius: 3px;
+      background: #451a03;
+    }
+
+    .clipboard-hazard {
+      height: 10px;
+      width: 100%;
+    }
+
+    .clipboard-body {
+      padding: 1.25rem 1.4rem 1.5rem;
+    }
+
+    .job-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px dashed #334155;
+      padding-bottom: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .status-led-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--neon-green);
+      background: rgba(34, 255, 136, 0.1);
+      border: 1px solid rgba(34, 255, 136, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .led-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 8px var(--neon-green);
+      animation: pulseLed 1.4s infinite ease-in-out;
+    }
+    @keyframes pulseLed {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .job-title {
+      font-size: clamp(1.15rem, 3.8vw, 1.45rem);
+      font-weight: 800;
+      line-height: 1.25;
+      margin: 0 0 0.75rem;
+      color: #ffffff;
+    }
+
+    .job-title span {
+      color: var(--candy-red);
+      text-shadow: 0 0 12px rgba(230, 25, 56, 0.45);
+    }
+
+    .job-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+      margin-bottom: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .job-meta-box {
+      background: rgba(9, 13, 22, 0.7);
+      border: 1px solid #293548;
+      border-radius: 10px;
+      padding: 0.55rem 0.7rem;
+    }
+
+    .job-meta-label {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 2px;
+    }
+
+    .incident-notes {
+      background: rgba(255, 170, 0, 0.08);
+      border-left: 3px solid var(--amber);
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+      margin-bottom: 1.15rem;
+    }
+
+    .barcode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.1rem;
+      opacity: 0.78;
+    }
+
+    .barcode-bars {
+      height: 24px;
+      width: 150px;
+      background: repeating-linear-gradient(
+        90deg,
+        #e2e8f0 0px, #e2e8f0 2px,
+        transparent 2px, transparent 5px,
+        #e2e8f0 5px, #e2e8f0 8px,
+        transparent 8px, transparent 10px,
+        #e2e8f0 10px, #e2e8f0 11px,
+        transparent 11px, transparent 15px
+      );
+    }
+
+    .clock-in-btn {
+      width: 100%;
+      padding: 1rem 1.25rem;
+      border: none;
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #06130c;
+      background: linear-gradient(135deg, #22ff88 0%, #10b981 100%);
+      box-shadow: 0 0 24px rgba(34, 255, 136, 0.45), 0 6px 0 #047857;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.2s ease;
+    }
+
+    .clock-in-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .clock-in-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 14px rgba(34, 255, 136, 0.35), 0 2px 0 #047857;
+    }
+
+    .audio-hint {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.75rem;
+    }
+
+    /* =========================================================================
+       OVERHEAD GANTRY / TRUSS & FAIRY LIGHTS
+       ========================================================================= */
+    .gantry-wrap {
+      position: relative;
+      width: 100%;
+      height: 54px;
+      background: linear-gradient(180deg, #0b111e 0%, rgba(11,17,30,0) 100%);
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .gantry-svg {
+      width: 100%;
+      height: 54px;
+      display: block;
+    }
+
+    .bulb-twinkle-1 { animation: twinkle 1.6s infinite alternate; }
+    .bulb-twinkle-2 { animation: twinkle 2.1s infinite alternate 0.4s; }
+    .bulb-twinkle-3 { animation: twinkle 1.8s infinite alternate 0.8s; }
+    @keyframes twinkle {
+      0% { opacity: 0.45; }
+      100% { opacity: 1; }
+    }
+
+    /* =========================================================================
+       MAIN LAYOUT & TOP HEADER
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 1rem 3rem;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding: 0.85rem 1.1rem;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.92));
+      border: 1px solid var(--border-steel);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 3vw, 1.5rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .title-block h1 .accent-red { color: var(--candy-red); }
+    .title-block h1 .accent-amber { color: var(--amber); }
+
+    .title-sub {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .utility-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .util-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: linear-gradient(180deg, #273449 0%, #192233 100%);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .util-btn:hover {
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(255, 170, 0, 0.25);
+    }
+
+    .util-btn:active {
+      transform: scale(0.96);
+    }
+
+    .util-btn.btn-kettle { border-color: rgba(255, 170, 0, 0.55); color: #fde68a; }
+    .util-btn.btn-stamp { border-color: rgba(34, 255, 136, 0.55); color: #86efac; }
+    .util-btn.btn-mute.muted { border-color: var(--candy-red); color: #fca5a5; }
+
+    /* =========================================================================
+       2. MAIN WORKSHOP STAGE (SVG BAY 1 + SLEIGH)
+       ========================================================================= */
+    .stage-panel {
+      position: relative;
+      background: #0d1322;
+      border: 2px solid #2b384e;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      margin-bottom: 1.1rem;
+    }
+
+    .stage-hud {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1rem;
+      background: rgba(11, 17, 30, 0.92);
+      border-bottom: 1px solid #243044;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--neon-green));
+      box-shadow: 0 0 12px rgba(34, 255, 136, 0.6);
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gleam-badge {
+      color: var(--neon-green);
+      background: rgba(34, 255, 136, 0.1);
+      border: 1px solid rgba(34, 255, 136, 0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: none;
+    }
+    .gleam-badge.visible { display: inline-block; }
+
+    .svg-stage-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 240px;
+      max-height: 490px;
+      background: #080d18;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #workshopSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Roller shutter door animation */
+    #rollerDoor {
+      transition: transform 2.2s cubic-bezier(0.25, 0.85, 0.3, 1);
+      transform-origin: top center;
+    }
+    .doors-open #rollerDoor {
+      transform: translateY(-290px);
+    }
+
+    /* Sleigh visual state transitions */
+    .stage-layer {
+      transition: opacity 0.55s ease, transform 0.7s ease;
+    }
+    .hidden-layer {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Sleigh Launch animation */
+    #sleighGroup {
+      transform-origin: 480px 330px;
+    }
+    .sleigh-launching #sleighGroup {
+      animation: sleighTakeoff 3.6s cubic-bezier(0.32, 0.02, 0.25, 1) forwards;
+    }
+    @keyframes sleighTakeoff {
+      0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+      18%  { transform: translate(-18px, -4px) rotate(-3deg) scale(1.02); }
+      38%  { transform: translate(85px, -28px) rotate(-11deg) scale(0.95); }
+      70%  { transform: translate(310px, -175px) rotate(-22deg) scale(0.62); }
+      100% { transform: translate(620px, -340px) rotate(-26deg) scale(0.28); opacity: 0; }
+    }
+
+    /* Inspection beam sweep for Bay 5 */
+    #inspectionBeam {
+      opacity: 0;
+      transform-origin: 480px 90px;
+    }
+    .beam-active #inspectionBeam {
+      opacity: 1;
+      animation: beamSweep 1.8s ease-in-out 2;
+    }
+    @keyframes beamSweep {
+      0%   { transform: rotate(-28deg); opacity: 0.85; }
+      50%  { transform: rotate(28deg); opacity: 1; }
+      100% { transform: rotate(-28deg); opacity: 0; }
+    }
+
+    /* Hammer flash for Bay 3 */
+    #hammerFlash {
+      opacity: 0;
+    }
+    .hammer-active #hammerFlash {
+      animation: hammerHit 0.35s ease-out 3;
+    }
+    @keyframes hammerHit {
+      0% { opacity: 1; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.25); }
+      100% { opacity: 0; transform: scale(1.4); }
+    }
+
+    /* Spray booth glow for Bay 4 */
+    #sprayMist {
+      opacity: 0;
+    }
+    .spray-active #sprayMist {
+      animation: sprayPulse 1.6s ease-in-out;
+    }
+    @keyframes sprayPulse {
+      0% { opacity: 0; }
+      30% { opacity: 0.9; }
+      80% { opacity: 0.7; }
+      100% { opacity: 0; }
+    }
+
+    /* Giant Mark's QC Stamp Overlay on Stage */
+    #giantStamp {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-12deg) scale(2.4);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      padding: 0.75rem 1.4rem;
+      border: 5px solid var(--neon-green);
+      border-radius: 14px;
+      background: rgba(6, 20, 14, 0.86);
+      color: var(--neon-green);
+      font-family: var(--font-mono);
+      font-weight: 900;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      box-shadow: 0 0 35px rgba(34, 255, 136, 0.65), inset 0 0 18px rgba(34, 255, 136, 0.3);
+      transition: none;
+    }
+    #giantStamp .stamp-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--gold);
+      margin-top: 4px;
+    }
+    #giantStamp.stamped {
+      animation: stampSlam 2.2s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+    @keyframes stampSlam {
+      0%   { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(2.6); }
+      14%  { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+      80%  { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1.06); }
+    }
+
+    /* Launch CTA Banner inside stage footer */
+    .launch-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 0.9rem 1rem;
+      background: linear-gradient(90deg, rgba(230,25,56,0.22), rgba(255,170,0,0.2), rgba(34,255,136,0.22));
+      border-top: 1px solid rgba(34, 255, 136, 0.45);
+    }
+    .launch-bar.visible { display: flex; }
+
+    .launch-btn {
+      padding: 0.9rem 1.6rem;
+      border: none;
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: linear-gradient(135deg, #e61938 0%, #ff5e3a 100%);
+      box-shadow: 0 0 24px rgba(230, 25, 56, 0.65), 0 5px 0 #9f1239;
+      cursor: pointer;
+      animation: launchPulse 1.5s infinite ease-in-out;
+    }
+    .launch-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #9f1239;
+    }
+    @keyframes launchPulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(230, 25, 56, 0.6), 0 5px 0 #9f1239; }
+      50% { box-shadow: 0 0 34px rgba(255, 170, 0, 0.85), 0 5px 0 #9f1239; }
+    }
+
+    .secondary-action-btn {
+      padding: 0.75rem 1.15rem;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .secondary-action-btn:hover { border-color: var(--neon-green); }
+
+    /* =========================================================================
+       3. "SIGN OFF THE BAYS" JOB BOARD
+       ========================================================================= */
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      letter-spacing: 0.06em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    .bays-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .bay-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      padding: 1rem;
+      border-radius: 14px;
+      border: 2px solid #2b384e;
+      background: linear-gradient(165deg, #172133 0%, #0f172a 100%);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .bay-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .bay-card.active-next {
+      border-color: var(--amber);
+      box-shadow: 0 0 22px rgba(255, 170, 0, 0.28);
+      animation: nextBayPulse 2s infinite ease-in-out;
+    }
+    @keyframes nextBayPulse {
+      0%, 100% { box-shadow: 0 0 16px rgba(255, 170, 0, 0.22); }
+      50% { box-shadow: 0 0 28px rgba(255, 170, 0, 0.5); }
+    }
+
+    .bay-card.completed {
+      border-color: var(--neon-green);
+      background: linear-gradient(165deg, rgba(16, 48, 34, 0.85) 0%, #0f172a 100%);
+    }
+
+    .bay-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .bay-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .bay-badge {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .badge-pending { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+    .badge-next    { background: rgba(255,170,0,0.18); color: var(--amber); border: 1px solid var(--amber); }
+    .badge-done    { background: rgba(34,255,136,0.18); color: var(--neon-green); border: 1px solid var(--neon-green); }
+
+    .bay-role {
+      font-size: 1rem;
+      font-weight: 800;
+      margin: 0 0 0.25rem;
+      color: #ffffff;
+    }
+
+    .bay-task {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    .bay-card.completed .bay-task { color: var(--neon-green); }
+
+    .bay-flavour {
+      font-size: 0.81rem;
+      line-height: 1.4;
+      color: #cbd5e1;
+      margin: 0;
+    }
+
+    /* =========================================================================
+       5. PERSONAL MESSAGE CARD (FROM JAMES)
+       ========================================================================= */
+    .message-card {
+      position: relative;
+      background: linear-gradient(155deg, #192336 0%, #101726 100%);
+      border: 2px solid #334155;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .message-card.highlighted {
+      border-color: var(--gold);
+      box-shadow: 0 0 35px rgba(255, 209, 102, 0.28);
+    }
+
+    .message-inner {
+      padding: 1.4rem 1.5rem;
+    }
+
+    .message-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--neon-green);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.45rem;
+    }
+
+    .message-card h2 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.2rem, 3.2vw, 1.55rem);
+      color: #ffffff;
+    }
+
+    .message-card p {
+      margin: 0 0 0.8rem;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+
+    .message-signoff {
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px dashed #334155;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* =========================================================================
+       WORKSHOP TOAST NOTIFICATIONS (REPLACES ALERT)
+       ========================================================================= */
+    #toastContainer {
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      width: min(92vw, 460px);
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--amber);
+      border-left: 5px solid var(--amber);
+      color: #f8fafc;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      animation: toastIn 0.28s ease-out;
+    }
+    .toast.toast-success { border-color: var(--neon-green); border-left-color: var(--neon-green); }
+    .toast.toast-red { border-color: var(--candy-red); border-left-color: var(--candy-red); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 600px) {
+      .job-meta-grid { grid-template-columns: 1fr; }
+      .top-bar { padding: 0.75rem; }
+      .util-btn { flex: 1 1 auto; justify-content: center; }
+      .clipboard-body { padding: 1rem 1.1rem 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-screen 60fps Canvas for Snow, Nuts/Bolts, Sparks, Confetti & Fireworks -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- Microfibre Shimmer Sweep Overlay -->
+  <div id="shimmerOverlay"></div>
+
+  <!-- =======================================================================
+       1. OPENING SCREEN: "CLOCK IN" VIP PASS / WORK ORDER
+       ======================================================================= -->
+  <div id="clockInOverlay" role="dialog" aria-modal="true" aria-labelledby="workOrderTitle">
+    <div class="clipboard-card">
+      <div class="clipboard-clip" aria-hidden="true"></div>
+      <div class="clipboard-hazard hazard-stripe" aria-hidden="true"></div>
+      <div class="clipboard-body">
+        <div class="job-header">
+          <div class="brand-tag">STEER GLOUCESTER — ACCIDENT REPAIR CENTRE</div>
+          <div class="status-led-wrap">
+            <span class="led-dot"></span> BAY 1 LIVE
+          </div>
+        </div>
+
+        <h1 id="workOrderTitle" class="job-title">
+          JOB #XMAS-001 — <span>SLEIGH REFIT &amp; HEAVY NEARSIDE DAMAGE</span>
+        </h1>
+
+        <div class="job-meta-grid">
+          <div class="job-meta-box">
+            <span class="job-meta-label">Customer</span>
+            S. Claus (North Pole)
+          </div>
+          <div class="job-meta-box">
+            <span class="job-meta-label">Insurer</span>
+            Reindeer Mutual
+          </div>
+        </div>
+
+        <div class="incident-notes">
+          <strong>Incident Notes:</strong> Low-flying incident involving a Gloucester church spire. Heavy nearside dent, twisted brass runner, scuffed lacquer. <strong>Urgent collection tonight.</strong>
+        </div>
+
+        <div class="barcode-row" aria-hidden="true">
+          <div class="barcode-bars"></div>
+          <span style="font-family: var(--font-mono); font-size: 0.74rem; color: #94a3b8;">GLOS-BAY1-XMAS-001</span>
+        </div>
+
+        <button id="clockInBtn" class="clock-in-btn" type="button">
+          ⚡ PRESS TO CLOCK IN
+        </button>
+        <div class="audio-hint">🔊 Enables synthesized workshop sound effects &amp; festive air-tool finale</div>
+      </div>
+      <div class="clipboard-hazard hazard-stripe" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       OVERHEAD STEEL WORKSHOP GANTRY / TRUSS + TANGLED FAIRY LIGHTS
+       ======================================================================= -->
+  <div class="gantry-wrap" aria-hidden="true">
+    <svg class="gantry-svg" viewBox="0 0 1200 54" preserveAspectRatio="none">
+      <!-- Steel Truss Beams -->
+      <line x1="0" y1="6" x2="1200" y2="6" stroke="#334155" stroke-width="5" />
+      <line x1="0" y1="24" x2="1200" y2="24" stroke="#1e293b" stroke-width="4" />
+      <path d="M0 6 L30 24 L60 6 L90 24 L120 6 L150 24 L180 6 L210 24 L240 6 L270 24 L300 6 L330 24 L360 6 L390 24 L420 6 L450 24 L480 6 L510 24 L540 6 L570 24 L600 6 L630 24 L660 6 L690 24 L720 6 L750 24 L780 6 L810 24 L840 6 L870 24 L900 6 L930 24 L960 6 L990 24 L1020 6 L1050 24 L1080 6 L1110 24 L1140 6 L1170 24 L1200 6"
+            fill="none" stroke="#475569" stroke-width="2" />
+      <!-- Tangled Fairy Light Wire -->
+      <path d="M0 16 Q 75 46, 150 22 T 300 28 T 450 22 T 600 32 T 750 20 T 900 30 T 1050 22 T 1200 28"
+            fill="none" stroke="#14532d" stroke-width="2.5" />
+      <!-- Glowing Fairy Bulbs -->
+      <g>
+        <circle class="bulb-twinkle-1" cx="65" cy="31" r="5" fill="#e61938" />
+        <circle class="bulb-twinkle-2" cx="145" cy="24" r="5" fill="#22ff88" />
+        <circle class="bulb-twinkle-3" cx="225" cy="34" r="5" fill="#ffaa00" />
+        <circle class="bulb-twinkle-1" cx="310" cy="27" r="5" fill="#38bdf8" />
+        <circle class="bulb-twinkle-2" cx="390" cy="34" r="5" fill="#e61938" />
+        <circle class="bulb-twinkle-3" cx="475" cy="24" r="5" fill="#22ff88" />
+        <circle class="bulb-twinkle-1" cx="560" cy="35" r="5" fill="#ffaa00" />
+        <circle class="bulb-twinkle-2" cx="645" cy="26" r="5" fill="#e61938" />
+        <circle class="bulb-twinkle-3" cx="730" cy="23" r="5" fill="#22ff88" />
+        <circle class="bulb-twinkle-1" cx="815" cy="34" r="5" fill="#38bdf8" />
+        <circle class="bulb-twinkle-2" cx="900" cy="29" r="5" fill="#ffaa00" />
+        <circle class="bulb-twinkle-3" cx="985" cy="24" r="5" fill="#e61938" />
+        <circle class="bulb-twinkle-1" cx="1070" cy="27" r="5" fill="#22ff88" />
+        <circle class="bulb-twinkle-2" cx="1150" cy="31" r="5" fill="#ffaa00" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- =======================================================================
+       MAIN APPLICATION SHELL
+       ======================================================================= -->
+  <main class="app-shell">
+    <!-- Top Header & Easter Egg Utility Bar -->
+    <header class="top-bar">
+      <div class="title-block">
+        <h1>Santa's Emergency Sleigh Repair: <span class="accent-red">Steer Gloucester</span> <span class="accent-amber">Bay 1</span></h1>
+        <div class="title-sub">JOB #XMAS-001 • TAP WORKSHOP FOR SPARKS &amp; BOLTS</div>
+      </div>
+
+      <div class="utility-bar">
+        <button id="kettleBtn" class="util-btn btn-kettle" type="button" title="Put the kettle on">
+          ☕ Tea Station
+        </button>
+        <button id="qcStampBtn" class="util-btn btn-stamp" type="button" title="Apply Mark's QC Stamp">
+          ✅ Mark's QC Stamp
+        </button>
+        <button id="muteBtn" class="util-btn btn-mute" type="button" title="Toggle Audio">
+          🔊 Audio On
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         2. INTERACTIVE BAY 1 & SLEIGH VISUALIZER
+         ===================================================================== -->
+    <section class="stage-panel" aria-label="Steer Gloucester Bay 1 Sleigh Repair Stage">
+      <div class="stage-hud">
+        <div class="progress-wrap">
+          <span id="progressText">WORKSHOP COMPLETION: 0%</span>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+        <span id="gleamBadge" class="gleam-badge">GLEAM RATING: 100%</span>
+      </div>
+
+      <div id="stageContainer" class="svg-stage-container" title="Tap anywhere for festive workshop sparks!">
+        <!-- Giant Mark's QC Stamp -->
+        <div id="giantStamp" aria-live="polite">
+          MARK'S QC — 100% GLEAM APPROVED ✓
+          <span id="stampSubText" class="stamp-sub">WHITE-GLOVE CERTIFIED • STEER GLOUCESTER</span>
+        </div>
+
+        <svg id="workshopSvg" viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Night sky gradient behind roller shutter -->
+            <linearGradient id="nightSkyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#050b18" />
+              <stop offset="55%" stop-color="#0f2140" />
+              <stop offset="100%" stop-color="#1e3a5f" />
+            </linearGradient>
+
+            <!-- Workshop floor gradient -->
+            <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e293b" />
+              <stop offset="100%" stop-color="#0b111e" />
+            </linearGradient>
+
+            <!-- Corrugated shutter gradient -->
+            <pattern id="shutterPattern" width="20" height="18" patternUnits="userSpaceOnUse">
+              <rect width="20" height="18" fill="#273449" />
+              <rect y="0" width="20" height="3" fill="#3b4c68" />
+              <rect y="14" width="20" height="4" fill="#182233" />
+            </pattern>
+
+            <!-- Dull scuffed initial sleigh red -->
+            <linearGradient id="dullRedGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7f1d1d" />
+              <stop offset="100%" stop-color="#450a0a" />
+            </linearGradient>
+
+            <!-- Bare polished steel (after Panel Beater) -->
+            <linearGradient id="bareMetalGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#cbd5e1" />
+              <stop offset="50%" stop-color="#64748b" />
+              <stop offset="100%" stop-color="#94a3b8" />
+            </linearGradient>
+
+            <!-- Glossy Candy Apple Red + Festive Pearl (after Painters) -->
+            <linearGradient id="candyRedGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff2e55" />
+              <stop offset="45%" stop-color="#e61938" />
+              <stop offset="100%" stop-color="#88081c" />
+            </linearGradient>
+
+            <!-- Gold Brass Runner gradient -->
+            <linearGradient id="goldBrassGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#f59e0b" />
+              <stop offset="50%" stop-color="#fef08a" />
+              <stop offset="100%" stop-color="#d97706" />
+            </linearGradient>
+
+            <!-- Spray booth neon glow -->
+            <radialGradient id="boothGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(230,25,56,0.45)" />
+              <stop offset="60%" stop-color="rgba(255,170,0,0.18)" />
+              <stop offset="100%" stop-color="rgba(255,170,0,0)" />
+            </radialGradient>
+
+            <!-- Inspection beam gradient -->
+            <linearGradient id="beamGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.65)" />
+              <stop offset="100%" stop-color="rgba(34,255,136,0.0)" />
+            </linearGradient>
+          </defs>
+
+          <!-- ===============================================================
+               OUTDOOR GLOUCESTER NIGHT SKY (REVEALED WHEN DOORS ROLL UP)
+               =============================================================== -->
+          <g id="outdoorScene">
+            <rect x="130" y="55" width="700" height="315" fill="url(#nightSkyGrad)" />
+            <!-- Glowing Moon -->
+            <circle cx="725" cy="118" r="28" fill="#fef9c3" opacity="0.92" />
+            <circle cx="725" cy="118" r="44" fill="#fef08a" opacity="0.16" />
+            <!-- Distant Stars -->
+            <g fill="#ffffff" opacity="0.8">
+              <circle cx="195" cy="95" r="1.8" />
+              <circle cx="280" cy="120" r="1.4" />
+              <circle cx="385" cy="88" r="2" />
+              <circle cx="515" cy="105" r="1.5" />
+              <circle cx="620" cy="92" r="2" />
+              <circle cx="790" cy="150" r="1.6" />
+            </g>
+            <!-- Charming Silhouette of Gloucester Cathedral & Rooftops -->
+            <g fill="#070d19">
+              <!-- Distant hills & rooftops -->
+              <path d="M130 370 L130 318 L185 318 L205 298 L235 318 L310 318 L335 292 L365 318 L430 318 L430 370 Z" />
+              <path d="M560 370 L560 312 L610 295 L650 315 L710 302 L755 320 L830 310 L830 370 Z" />
+              <!-- Gloucester Cathedral Main Nave & Iconic Central Tower with Pinnacles -->
+              <rect x="445" y="255" width="115" height="115" />
+              <rect x="478" y="175" width="50" height="100" />
+              <!-- Four iconic corner pinnacles -->
+              <polygon points="478,175 483,152 488,175" />
+              <polygon points="492,175 496,158 500,175" />
+              <polygon points="506,175 510,158 514,175" />
+              <polygon points="518,175 523,152 528,175" />
+              <!-- Warm stained-glass cathedral window glow -->
+              <rect x="498" y="210" width="10" height="22" rx="5" fill="#ffaa00" opacity="0.55" />
+              <rect x="462" y="280" width="8" height="18" rx="4" fill="#ffaa00" opacity="0.45" />
+              <rect x="536" y="280" width="8" height="18" rx="4" fill="#ffaa00" opacity="0.45" />
+            </g>
+          </g>
+
+          <!-- ===============================================================
+               INDUSTRIAL CORRUGATED ROLLER SHUTTER DOOR
+               =============================================================== -->
+          <g id="rollerDoor">
+            <rect x="130" y="55" width="700" height="315" fill="url(#shutterPattern)" stroke="#1e293b" stroke-width="4" />
+            <!-- Bay 1 Signboard on Shutter -->
+            <rect x="335" y="102" width="290" height="58" rx="8" fill="#0f172a" stroke="#ffaa00" stroke-width="2.5" />
+            <text x="480" y="128" text-anchor="middle" fill="#ffaa00" font-family="monospace" font-size="18" font-weight="800" letter-spacing="2">STEER GLOUCESTER</text>
+            <text x="480" y="148" text-anchor="middle" fill="#22ff88" font-family="monospace" font-size="13" font-weight="700" letter-spacing="3">BAY 1 • EXPRESS REFIT</text>
+            <!-- Bottom hazard bar on door -->
+            <rect x="130" y="352" width="700" height="18" fill="#ffaa00" opacity="0.85" />
+            <path d="M130 352 L148 370 M166 352 L184 370 M202 352 L220 370 M238 352 L256 370 M274 352 L292 370 M310 352 L328 370 M346 352 L364 370 M382 352 L400 370 M418 352 L436 370 M454 352 L472 370 M490 352 L508 370 M526 352 L544 370 M562 352 L580 370 M598 352 L616 370 M634 352 L652 370 M670 352 L688 370 M706 352 L724 370 M742 352 L760 370 M778 352 L796 370 M814 352 L830 368"
+                  stroke="#0f172a" stroke-width="9" />
+          </g>
+
+          <!-- ===============================================================
+               WORKSHOP WALLS, FLOOR & PROPS
+               =============================================================== -->
+          <!-- Left & Right Steel Pillars -->
+          <rect x="0" y="0" width="130" height="410" fill="#131c2e" />
+          <rect x="830" y="0" width="130" height="410" fill="#131c2e" />
+          <!-- Top Lintel -->
+          <rect x="0" y="0" width="960" height="58" fill="#0f172a" />
+          <!-- Glowing Spray Booth Side Lamp Panels -->
+          <rect x="26" y="100" width="22" height="175" rx="6" fill="#e0f2fe" opacity="0.85" />
+          <rect x="912" y="100" width="22" height="175" rx="6" fill="#e0f2fe" opacity="0.85" />
+          <!-- Overhead Inspection LED Bars -->
+          <rect x="210" y="28" width="170" height="10" rx="5" fill="#f8fafc" />
+          <rect x="580" y="28" width="170" height="10" rx="5" fill="#f8fafc" />
+
+          <!-- Workshop Concrete Floor -->
+          <polygon points="0,370 960,370 960,540 0,540" fill="url(#floorGrad)" />
+          <!-- Floor Bay Lines -->
+          <line x1="130" y1="370" x2="40" y2="540" stroke="#ffaa00" stroke-width="3" stroke-dasharray="14 10" opacity="0.65" />
+          <line x1="830" y1="370" x2="920" y2="540" stroke="#ffaa00" stroke-width="3" stroke-dasharray="14 10" opacity="0.65" />
+
+          <!-- Left Prop: Red Mechanic's Toolbox Draped in Festive Green Tinsel -->
+          <g id="toolboxProp" transform="translate(26, 330)">
+            <rect x="0" y="16" width="88" height="104" rx="6" fill="#b91c1c" stroke="#450a0a" stroke-width="2" />
+            <rect x="8" y="28" width="72" height="16" rx="2" fill="#dc2626" />
+            <rect x="30" y="34" width="28" height="4" rx="2" fill="#e2e8f0" />
+            <rect x="8" y="52" width="72" height="18" rx="2" fill="#dc2626" />
+            <rect x="30" y="59" width="28" height="4" rx="2" fill="#e2e8f0" />
+            <rect x="8" y="78" width="72" height="28" rx="2" fill="#dc2626" />
+            <rect x="30" y="89" width="28" height="4" rx="2" fill="#e2e8f0" />
+            <!-- Festive Green Tinsel Garland draped on top -->
+            <path d="M-4 18 Q 22 30, 44 16 T 92 22" fill="none" stroke="#22ff88" stroke-width="7" stroke-linecap="round" stroke-dasharray="3 5" />
+            <circle cx="18" cy="22" r="3.5" fill="#ffaa00" />
+            <circle cx="48" cy="18" r="3.5" fill="#f8fafc" />
+            <circle cx="76" cy="21" r="3.5" fill="#ffaa00" />
+          </g>
+
+          <!-- Right Prop: Coiled Pneumatic Air Hose + Parts Tray (fills after Bay 2) -->
+          <g transform="translate(845, 345)">
+            <path d="M18 0 C 48 0, 48 22, 18 22 C -8 22, -8 44, 18 44 C 48 44, 48 66, 18 66"
+                  fill="none" stroke="#ffaa00" stroke-width="5" stroke-linecap="round" />
+            <!-- Labelled Parts Tray -->
+            <g id="partsTray" class="stage-layer hidden-layer" transform="translate(-45, 82)">
+              <rect x="0" y="0" width="110" height="36" rx="6" fill="#1e293b" stroke="#22ff88" stroke-width="2" />
+              <text x="55" y="15" text-anchor="middle" fill="#22ff88" font-family="monospace" font-size="9" font-weight="700">TRIM &amp; BRACKETS</text>
+              <text x="55" y="28" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="8">BAGGED &amp; TAGGED</text>
+            </g>
+          </g>
+
+          <!-- Workshop Axle Stands under Sleigh -->
+          <g id="axleStands">
+            <polygon points="315,438 335,392 355,438" fill="#475569" stroke="#1e293b" stroke-width="2" />
+            <rect x="322" y="388" width="26" height="7" rx="2" fill="#ffaa00" />
+            <polygon points="605,438 625,392 645,438" fill="#475569" stroke="#1e293b" stroke-width="2" />
+            <rect x="612" y="388" width="26" height="7" rx="2" fill="#ffaa00" />
+          </g>
+
+          <!-- Spray Booth Mist Glow (Bay 4) -->
+          <ellipse id="sprayMist" cx="480" cy="310" rx="260" ry="125" fill="url(#boothGlow)" />
+
+          <!-- ===============================================================
+               SANTA'S SLEIGH (MULTI-STAGE UPGRADEABLE SVG)
+               =============================================================== -->
+          <g id="sleighGroup">
+            <!-- Ground shadow -->
+            <ellipse cx="480" cy="434" rx="205" ry="18" fill="rgba(0,0,0,0.48)" />
+
+            <!-- Sleigh Interior Seat & Plush Trim -->
+            <path d="M310 285 Q 340 248, 395 256 L 420 295 L 315 305 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
+            <!-- Present Sack in Rear -->
+            <path d="M275 280 Q 260 228, 312 222 Q 355 220, 355 278 Z" fill="#7c2d12" stroke="#431407" stroke-width="2" />
+            <rect x="300" y="218" width="24" height="10" rx="4" fill="#ffaa00" />
+
+            <!-- MAIN SLEIGH BODY (Color swaps via JS: dullRedGrad -> bareMetalGrad -> candyRedGrad) -->
+            <path id="sleighBody"
+                  d="M250 280
+                     C 250 245, 290 242, 315 268
+                     L 345 292
+                     L 525 292
+                     C 565 292, 595 252, 635 248
+                     C 662 246, 682 268, 668 294
+                     C 655 318, 638 345, 595 362
+                     L 315 362
+                     C 272 362, 250 326, 250 280 Z"
+                  fill="url(#dullRedGrad)" stroke="#0f172a" stroke-width="3" />
+
+            <!-- Gold Accent Trim Line along Sleigh Body -->
+            <path id="sleighTrim"
+                  d="M272 315 Q 450 328, 638 282"
+                  fill="none" stroke="#b45309" stroke-width="5" stroke-linecap="round" />
+
+            <!-- Glossy Clearcoat & Pearl Highlight (Appears after Bay 4 Painters) -->
+            <g id="glossLayer" class="stage-layer hidden-layer">
+              <path d="M335 304 L 520 304 C 558 304, 590 272, 628 264"
+                    fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="6" stroke-linecap="round" />
+              <path d="M300 342 L 575 342"
+                    fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="4" stroke-linecap="round" />
+            </g>
+
+            <!-- INITIAL DAMAGE LAYER: Heavy Nearside Dent & Spire Scrape Marks -->
+            <g id="damageLayer" class="stage-layer">
+              <!-- Crumpled Dent Patch -->
+              <path d="M430 300 L 468 312 L 452 336 L 492 344 L 460 355 L 418 338 Z"
+                    fill="#2b0909" stroke="#f87171" stroke-width="2" />
+              <!-- Spire Scrape Scratches -->
+              <line x1="410" y1="305" x2="505" y2="325" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="10 4" />
+              <line x1="418" y1="316" x2="495" y2="334" stroke="#94a3b8" stroke-width="1.5" />
+            </g>
+
+            <!-- INITIAL CROOKED BRASS RUNNER & DANGLING TOY-RACK BRACKET -->
+            <g id="damagedRunnerLayer" class="stage-layer">
+              <!-- Struts -->
+              <line x1="335" y1="362" x2="325" y2="395" stroke="#92400e" stroke-width="6" />
+              <line x1="570" y1="362" x2="585" y2="405" stroke="#92400e" stroke-width="6" />
+              <!-- Bent/Crooked Runner -->
+              <path d="M268 396 L 465 398 L 545 415 L 670 398 Q 705 390, 702 365"
+                    fill="none" stroke="#b45309" stroke-width="9" stroke-linecap="round" />
+              <!-- Dangling Toy-Rack Bracket -->
+              <path d="M258 320 L 235 348 L 248 355" fill="none" stroke="#94a3b8" stroke-width="4" />
+            </g>
+
+            <!-- FRESHLY REFITTED SHINING GOLD BRASS RUNNER (Appears after Bay 4) -->
+            <g id="newRunnerLayer" class="stage-layer hidden-layer">
+              <line x1="340" y1="362" x2="340" y2="395" stroke="url(#goldBrassGrad)" stroke-width="7" />
+              <line x1="565" y1="362" x2="565" y2="395" stroke="url(#goldBrassGrad)" stroke-width="7" />
+              <path d="M260 396 L 655 396 Q 708 396, 702 346 Q 698 326, 676 334"
+                    fill="none" stroke="url(#goldBrassGrad)" stroke-width="10" stroke-linecap="round" />
+            </g>
+
+            <!-- BAY 1: ESTIMATOR DIGITAL CALLOUTS & AUTHORISED BADGE -->
+            <g id="estimatorLayer" class="stage-layer hidden-layer">
+              <rect x="404" y="290" width="114" height="72" rx="6" fill="rgba(255,170,0,0.12)" stroke="#ffaa00" stroke-width="2" stroke-dasharray="6 4" />
+              <line x1="518" y1="305" x2="565" y2="250" stroke="#ffaa00" stroke-width="1.8" />
+              <rect x="558" y="220" width="168" height="34" rx="6" fill="#0f172a" stroke="#22ff88" stroke-width="2" />
+              <text x="642" y="235" text-anchor="middle" fill="#ffaa00" font-family="monospace" font-size="9" font-weight="700">NEARSIDE SPIRE IMPACT</text>
+              <text x="642" y="247" text-anchor="middle" fill="#22ff88" font-family="monospace" font-size="9" font-weight="800">✓ AUTHORISED BY REINDEER MUTUAL</text>
+            </g>
+
+            <!-- BAY 3: HAMMER & DOLLY IMPACT FLASH -->
+            <g id="hammerFlash" transform="translate(458, 324)">
+              <polygon points="0,-32 8,-10 30,-10 12,4 18,28 0,14 -18,28 -12,4 -30,-10 -8,-10" fill="#ffaa00" stroke="#fef08a" stroke-width="2" />
+            </g>
+
+            <!-- BAY 5: MARK'S MIRROR GLEAM SPARKLES -->
+            <g id="gleamSparkles" class="stage-layer hidden-layer" fill="#ffffff">
+              <path d="M360 285 L364 297 L376 301 L364 305 L360 317 L356 305 L344 301 L356 297 Z" />
+              <path d="M545 270 L548 280 L558 283 L548 286 L545 296 L542 286 L532 283 L542 280 Z" fill="#22ff88" />
+              <path d="M625 320 L628 328 L636 331 L628 334 L625 342 L622 334 L614 331 L622 328 Z" fill="#fef08a" />
+            </g>
+          </g>
+
+          <!-- BAY 5: WHITE-GLOVE INSPECTION LAMP BEAM -->
+          <polygon id="inspectionBeam" points="460,55 500,55 620,440 340,440" fill="url(#beamGrad)" />
+        </svg>
+      </div>
+
+      <!-- Launch Finale Action Bar (Appears when all 5 Bays are Signed Off) -->
+      <div id="launchBar" class="launch-bar">
+        <button id="launchBtn" class="launch-btn" type="button">
+          🚀 OPEN BAY DOORS &amp; LAUNCH SLEIGH!
+        </button>
+        <button id="replayLaunchBtn" class="secondary-action-btn" type="button" style="display: none;">
+          🔁 Replay Launch
+        </button>
+        <button id="resetWorkshopBtn" class="secondary-action-btn" type="button">
+          🔧 Reset Workshop
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3. "SIGN OFF THE BAYS" WORKSHOP GAME / JOB BOARD
+         ===================================================================== -->
+    <section aria-label="Sign Off the Bays Job Board">
+      <div class="section-heading">
+        <span>📋 SIGN OFF THE BAYS (1 → 5)</span>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">CLICK IN BODYSHOP ORDER</span>
+      </div>
+
+      <div id="baysGrid" class="bays-grid">
+        <!-- Bay 1 -->
+        <button class="bay-card active-next" data-bay="1" type="button">
+          <div>
+            <div class="bay-top">
+              <span class="bay-num">BAY 01</span>
+              <span class="bay-badge badge-next">NEXT</span>
+            </div>
+            <h3 class="bay-role">The 2 Estimators</h3>
+            <div class="bay-task">Assess &amp; Quote — Authorised by Reindeer Mutual</div>
+            <p class="bay-flavour">First on scene with clipboards &amp; tablets, arguing with reindeer insurance over chimney-impact damage.</p>
+          </div>
+        </button>
+
+        <!-- Bay 2 -->
+        <button class="bay-card" data-bay="2" type="button">
+          <div>
+            <div class="bay-top">
+              <span class="bay-num">BAY 02</span>
+              <span class="bay-badge badge-pending">PENDING</span>
+            </div>
+            <h3 class="bay-role">Strip Fitters</h3>
+            <div class="bay-task">Dismantle &amp; Bag Trim</div>
+            <p class="bay-flavour">Stripping off damaged brass runners, toy-rack brackets, and crumpled trim.</p>
+          </div>
+        </button>
+
+        <!-- Bay 3 -->
+        <button class="bay-card" data-bay="3" type="button">
+          <div>
+            <div class="bay-top">
+              <span class="bay-num">BAY 03</span>
+              <span class="bay-badge badge-pending">PENDING</span>
+            </div>
+            <h3 class="bay-role">The 1 Panel Beater</h3>
+            <div class="bay-task">Metalwork &amp; Dolly — Clang!</div>
+            <p class="bay-flavour">Hammer &amp; dolly legend pulling out the dent from a low-flying collision with a Gloucester church spire.</p>
+          </div>
+        </button>
+
+        <!-- Bay 4 -->
+        <button class="bay-card" data-bay="4" type="button">
+          <div>
+            <div class="bay-top">
+              <span class="bay-num">BAY 04</span>
+              <span class="bay-badge badge-pending">PENDING</span>
+            </div>
+            <h3 class="bay-role">The 2 Painters</h3>
+            <div class="bay-task">Spray Candy Red — Hiss!</div>
+            <p class="bay-flavour">Spray booth running 24/7 applying Candy Apple Red and Festive Pearl Clearcoat.</p>
+          </div>
+        </button>
+
+        <!-- Bay 5 -->
+        <button class="bay-card" data-bay="5" type="button">
+          <div>
+            <div class="bay-top">
+              <span class="bay-num">BAY 05</span>
+              <span class="bay-badge badge-pending">PENDING</span>
+            </div>
+            <h3 class="bay-role">Mark (QC &amp; Valet)</h3>
+            <div class="bay-task">Inspection &amp; Buffer — 100% Gleam Approved!</div>
+            <p class="bay-flavour">The final boss! Inspection lamp, buffer, microfibre, and the ultimate white-glove sign-off. Sleigh doesn't leave Gloucester unless Mark says it gleams.</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         5. PERSONAL MESSAGE CARD (SIGNED FROM JAMES)
+         ===================================================================== -->
+    <section id="messageCard" class="message-card" aria-label="Christmas Message from James">
+      <div class="clipboard-hazard hazard-stripe" style="height: 8px;" aria-hidden="true"></div>
+      <div class="message-inner">
+        <div class="message-kicker">🎄 WORKSHOP MEMO • STEER GLOUCESTER</div>
+        <h2>To the whole crew at Steer Gloucester,</h2>
+        <p>
+          Massive thank you to everyone for an absolute blinder of a year — to our <strong>2 Estimators</strong> for keeping the insurers in check, our <strong>Strip Fitters</strong> for never losing a single clip (mostly), our <strong>1 Panel Beater</strong> for working pure magic with hammer and dolly, our <strong>2 Painters</strong> for laying down showroom finishes round the clock, and <strong>Mark in QC &amp; Valeting</strong> for making sure nothing rolls out of Gloucester without a blinding gleam.
+        </p>
+        <p>
+          Thanks for keeping the wheels turning, the dents invisible, and the kettle working overtime all year long. Put the tools down, guard the last Custard Cream with your life, and have a well-earned break!
+        </p>
+        <div class="message-signoff">
+          <span>Merry Christmas &amp; a cracking New Year to all the crew at Steer Gloucester!</span>
+          <span>— From James 🎅🔧</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" aria-live="polite"></div>
+
+  <!-- =======================================================================
+       JAVASCRIPT: PURE WEB AUDIO SYNTH, PARTICLE CANVAS & WORKSHOP LOGIC
+       ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. PURE WEB AUDIO API SOUND SYNTHESIS ENGINE
+         ===================================================================== */
+      class WorkshopAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.noiseBuffer = null;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+              this._createNoiseBuffer();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        _createNoiseBuffer() {
+          if (!this.ctx) return;
+          const length = this.ctx.sampleRate * 2;
+          const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuffer = buffer;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        _ready() {
+          if (this.muted) return false;
+          this.init();
+          return !!this.ctx;
+        }
+
+        // Mechanical Time-Clock Punch KA-CHUNK + fluorescent hum
+        playClockIn() {
+          if (!this._ready()) return;
+          const t = this.ctx.currentTime;
+
+          // Heavy mechanical thump
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160, t);
+          osc.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+          gain.gain.setValueAtTime(0.6, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.15);
+
+          // Metallic latch clack
+          const click = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          click.type = 'square';
+          click.frequency.setValueAtTime(920, t + 0.08);
+          click.frequency.exponentialRampToValueAtTime(320, t + 0.14);
+          cGain.gain.setValueAtTime(0.25, t + 0.08);
+          cGain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          click.connect(cGain).connect(this.ctx.destination);
+          click.start(t + 0.08);
+          click.stop(t + 0.17);
+
+          // Fluorescent tube buzz-on
+          const hum = this.ctx.createOscillator();
+          const hGain = this.ctx.createGain();
+          hum.type = 'sawtooth';
+          hum.frequency.setValueAtTime(100, t + 0.18);
+          hGain.gain.setValueAtTime(0.001, t + 0.18);
+          hGain.gain.linearRampToValueAtTime(0.04, t + 0.25);
+          hGain.gain.exponentialRampToValueAtTime(0.001, t + 0.75);
+          hum.connect(hGain).connect(this.ctx.destination);
+          hum.start(t + 0.18);
+          hum.stop(t + 0.78);
+        }
+
+        // Bay 1: Tablet scan beeps + cash-register approval chime
+        playBay1Estimators() {
+          if (!this._ready()) return;
+          const t = this.ctx.currentTime;
+          [880, 1174, 1568].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = i === 2 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq, t + i * 0.11);
+            g.gain.setValueAtTime(0.22, t + i * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + (i === 2 ? 0.45 : 0.09));
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t + i * 0.11);
+            osc.stop(t + i * 0.11 + 0.48);
+          });
+        }
+
+        // Bay 2: Pneumatic air-wrench BZZZT-ZIP + clinking bolts
+        playBay2StripFitters() {
+          if (!this._ready()) return;
+          const t = this.ctx.currentTime;
+          // Air-wrench pulse bursts
+          [0, 0.24].forEach((offset) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, t + offset);
+            osc.frequency.linearRampToValueAtTime(340, t + offset + 0.15);
+            g.gain.setValueAtTime(0.18, t + offset);
+            g.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.18);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t + offset);
+            osc.stop(t + offset + 0.19);
+          });
+
+          // Clinking nuts & bolts
+          [0.45, 0.54, 0.62].forEach((offset, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(2200 + idx * 420, t + offset);
+            g.gain.setValueAtTime(0.12, t + offset);
+            g.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.12);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t + offset);
+            osc.stop(t + offset + 0.13);
+          });
+        }
+
+        // Bay 3: Resonant metallic hammer-on-dolly CLANG! CLANG! TING!
+        playBay3PanelBeater() {
+          if (!this._ready()) return;
+          const t = this.ctx.currentTime;
+          const hits = [0, 0.28, 0.56];
+          hits.forEach((offset, idx) => {
+            const base = idx === 2 ? 780 : 520;
+            [1, 1.48, 2.31, 3.12].forEach((ratio) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(base * ratio, t + offset);
+              g.gain.setValueAtTime(0.14 / ratio, t + offset);
+              g.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.35);
+              osc.connect(g).connect(this.ctx.destination);
+              osc.start(t + offset);
+              osc.stop(t + offset + 0.38);
+            });
+          });
+        }
+
+        // Bay 4: Pressurized HVLP spray gun PSSSSSHHH-HISS
+        playBay4Painters() {
+          if (!this._ready() || !this.noiseBuffer) return;
+          const t = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400, t);
+          filter.frequency.linearRampToValueAtTime(3400, t + 0.65);
+          filter.frequency.linearRampToValueAtTime(1800, t + 1.3);
+          filter.Q.value = 1.6;
+
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.28, t + 0.12);
+          g.gain.linearRampToValueAtTime(0.22, t + 1.0);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+
+          src.connect(filter).connect(g).connect(this.ctx.destination);
+          src.start(t);
+          src.stop(t + 1.45);
+        }
+
+        // Bay 5: Rotary polisher whir + crystalline sparkle + stamp THWACK
+        playBay5MarkQC() {
+          if (!this._ready()) return;
+          const t = this.ctx.currentTime;
+          // Rotary polisher whir
+          const whir = this.ctx.createOscillator();
+          const wGain = this.ctx.createGain();
+          whir.type = 'sawtooth';
+          whir.frequency.setValueAtTime(120, t);
+          whir.frequency.linearRampToValueAtTime(260, t + 0.45);
+          whir.frequency.linearRampToValueAtTime(180, t + 0.8);
+          wGain.gain.setValueAtTime(0.08, t);
+          wGain.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+          whir.connect(wGain).connect(this.ctx.destination);
+          whir.start(t);
+          whir.stop(t + 0.88);
+
+          // Crystalline sparkle chime
+          [1046, 1318, 1568, 2093].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t + 0.55 + i * 0.08);
+            g.gain.setValueAtTime(0.14, t + 0.55 + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.55 + i * 0.08 + 0.4);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t + 0.55 + i * 0.08);
+            osc.stop(t + 0.55 + i * 0.08 + 0.42);
+          });
+
+          // Stamp thwack
+          setTimeout(() => this.playStampThwack(), 850);
+        }
+
+        // Heavy rubber QC stamp THWACK
+        playStampThwack() {
+          if (!this._ready()) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(135, t);
+          osc.frequency.exponentialRampToValueAtTime(36, t + 0.14);
+          g.gain.setValueAtTime(0.55, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        }
+
+        // Kettle boil bubbles + ceramic mug clink
+        playKettle() {
+          if (!this._ready()) return;
+          const t = this.ctx.currentTime;
+          for (let i = 0; i < 6; i++) {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            const start = t + i * 0.09;
+            osc.frequency.setValueAtTime(280 + Math.random() * 240, start);
+            osc.frequency.exponentialRampToValueAtTime(620 + Math.random() * 200, start + 0.07);
+            g.gain.setValueAtTime(0.11, start);
+            g.gain.exponentialRampToValueAtTime(0.001, start + 0.08);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.09);
+          }
+          // Mug clink
+          const clink = this.ctx.createOscillator();
+          const cg = this.ctx.createGain();
+          clink.type = 'sine';
+          clink.frequency.setValueAtTime(2850, t + 0.58);
+          cg.gain.setValueAtTime(0.15, t + 0.58);
+          cg.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
+          clink.connect(cg).connect(this.ctx.destination);
+          clink.start(t + 0.58);
+          clink.stop(t + 0.75);
+        }
+
+        // Roller door motorized chain rumble
+        playRollerDoor() {
+          if (!this._ready() || !this.noiseBuffer) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(58, t);
+          osc.frequency.linearRampToValueAtTime(76, t + 1.6);
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 1.9);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 1.95);
+        }
+
+        // Firework boom
+        playFireworkBoom() {
+          if (!this._ready() || !this.noiseBuffer) return;
+          const t = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(620, t);
+          filter.frequency.exponentialRampToValueAtTime(90, t + 0.55);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.32, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+          src.connect(filter).connect(g).connect(this.ctx.destination);
+          src.start(t);
+          src.stop(t + 0.62);
+        }
+
+        // Synthesized Air-Tool / Pneumatic "We Wish You a Merry Christmas"
+        playMerryChristmasAirTool() {
+          if (!this._ready()) return;
+          const t = this.ctx.currentTime + 0.35;
+          const tempo = 0.24; // seconds per eighth-ish beat
+
+          // Note frequencies (Hz)
+          const N = {
+            C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00,
+            A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25
+          };
+
+          // Melody: [freq, durationInBeats]
+          const melody = [
+            [N.D4, 1],
+            [N.G4, 1], [N.G4, 0.5], [N.A4, 0.5], [N.G4, 0.5], [N.F4, 0.5],
+            [N.E4, 1], [N.E4, 1], [N.E4, 1],
+            [N.A4, 1], [N.A4, 0.5], [N.B4, 0.5], [N.A4, 0.5], [N.G4, 0.5],
+            [N.F4, 1], [N.D4, 1], [N.D4, 1],
+            [N.B4, 1], [N.B4, 0.5], [N.C5, 0.5], [N.B4, 0.5], [N.A4, 0.5],
+            [N.G4, 1], [N.E4, 1], [N.D4, 0.5], [N.D4, 0.5],
+            [N.E4, 1], [N.A4, 1], [N.F4, 1],
+            [N.G4, 2.5]
+          ];
+
+          let cursor = t;
+          melody.forEach(([freq, dur], idx) => {
+            const len = dur * tempo;
+            // Bright pneumatic-brass lead
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, cursor);
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(2400, cursor);
+
+            g.gain.setValueAtTime(0.001, cursor);
+            g.gain.linearRampToValueAtTime(0.16, cursor + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, cursor + len * 0.92);
+
+            osc.connect(filter).connect(g).connect(this.ctx.destination);
+            osc.start(cursor);
+            osc.stop(cursor + len);
+
+            // Bouncy workshop bass on downbeats
+            if (idx % 3 === 0) {
+              const bass = this.ctx.createOscillator();
+              const bg = this.ctx.createGain();
+              bass.type = 'triangle';
+              bass.frequency.setValueAtTime(freq / 2, cursor);
+              bg.gain.setValueAtTime(0.14, cursor);
+              bg.gain.exponentialRampToValueAtTime(0.001, cursor + len);
+              bass.connect(bg).connect(this.ctx.destination);
+              bass.start(cursor);
+              bass.stop(cursor + len);
+            }
+
+            // Sleigh bell / air-ratchet tick
+            if (this.noiseBuffer && idx % 2 === 0) {
+              const bell = this.ctx.createBufferSource();
+              bell.buffer = this.noiseBuffer;
+              const hp = this.ctx.createBiquadFilter();
+              hp.type = 'highpass';
+              hp.frequency.value = 6500;
+              const ng = this.ctx.createGain();
+              ng.gain.setValueAtTime(0.05, cursor);
+              ng.gain.exponentialRampToValueAtTime(0.001, cursor + 0.06);
+              bell.connect(hp).connect(ng).connect(this.ctx.destination);
+              bell.start(cursor);
+              bell.stop(cursor + 0.07);
+            }
+
+            cursor += len;
+          });
+        }
+      }
+
+      const audio = new WorkshopAudio();
+
+      /* =====================================================================
+         2. 60FPS PARTICLE CANVAS (SNOW, NUTS, BOLTS, SPARKS, CONFETTI, FIREWORKS)
+         ===================================================================== */
+      const canvas = document.getElementById('fxCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      const snowFlakes = [];
+      const particles = [];
+
+      function resizeCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // Seed ambient snow
+      for (let i = 0; i < 65; i++) {
+        snowFlakes.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1 + Math.random() * 2.4,
+          vy: 0.4 + Math.random() * 1.1,
+          vx: (Math.random() - 0.5) * 0.5,
+          alpha: 0.35 + Math.random() * 0.55
+        });
+      }
+
+      function spawnBurst(x, y, type, count = 24) {
+        const colors = ['#22ff88', '#ffaa00', '#e61938', '#ffd166', '#38bdf8', '#ffffff'];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (type === 'firework' ? 3 : 2) + Math.random() * (type === 'firework' ? 7 : 5.5);
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - (type === 'firework' ? 1 : 2.2),
+            gravity: type === 'spark' ? 0.16 : 0.12,
+            life: 1,
+            decay: 0.012 + Math.random() * 0.015,
+            size: 3 + Math.random() * 4.5,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.25,
+            type,
+            color: type === 'spark' ? (Math.random() > 0.4 ? '#ffaa00' : '#fef08a')
+                 : type === 'bolt' ? '#94a3b8'
+                 : colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      function launchFireworksShow() {
+        for (let i = 0; i < 6; i++) {
+          setTimeout(() => {
+            const fx = width * (0.18 + Math.random() * 0.64);
+            const fy = height * (0.14 + Math.random() * 0.32);
+            spawnBurst(fx, fy, 'firework', 42);
+            audio.playFireworkBoom();
+          }, i * 520);
+        }
+      }
+
+      function animateCanvas() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Draw snow
+        for (let i = 0; i < snowFlakes.length; i++) {
+          const s = snowFlakes[i];
+          s.y += s.vy;
+          s.x += s.vx + Math.sin(s.y * 0.01) * 0.25;
+          if (s.y > height + 5) { s.y = -5; s.x = Math.random() * width; }
+          if (s.x > width + 5) s.x = -5;
+          if (s.x < -5) s.x = width + 5;
+
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(241, 245, 249, ${s.alpha})`;
+          ctx.fill();
+        }
+
+        // Draw dynamic particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.rot += p.vrot;
+          p.life -= p.decay;
+
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+
+          if (p.type === 'bolt') {
+            // Draw hexagonal nut / washer
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.fillStyle = '#475569';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const a = (k * Math.PI) / 3;
+              const px = Math.cos(a) * p.size;
+              const py = Math.sin(a) * p.size;
+              if (k === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (p.type === 'spark') {
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size, -1.2, p.size * 2, 2.4);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          }
+          ctx.restore();
+        }
+
+        requestAnimationFrame(animateCanvas);
+      }
+      requestAnimationFrame(animateCanvas);
+
+      /* =====================================================================
+         3. WORKSHOP STATE & INTERACTIVE LOGIC
+         ===================================================================== */
+      const state = {
+        completedBays: 0,
+        launched: false,
+        kettleCount: 0,
+        stampCount: 0
+      };
+
+      const kettleQuips = [
+        '☕ Tea Break — Biscuits missing again.',
+        '☕ Tea Break — Biscuits missing again. Only Digestive dust left.',
+        '☕ Someone left 2mm of milk in the bottle. Classic Gloucester.',
+        '☕ Brew run! Who’s got the Custard Creams stashed in their toolbox?',
+        '☕ Kettle’s boiled! Two sugars for the Panel Beater.'
+      ];
+
+      const gleamRatings = ['100%', '110%', '125%', 'BLINDING!', 'MIRROR DIMENSION!'];
+
+      // DOM References
+      const clockInOverlay = document.getElementById('clockInOverlay');
+      const clockInBtn = document.getElementById('clockInBtn');
+      const stageContainer = document.getElementById('stageContainer');
+      const progressText = document.getElementById('progressText');
+      const progressFill = document.getElementById('progressFill');
+      const gleamBadge = document.getElementById('gleamBadge');
+      const giantStamp = document.getElementById('giantStamp');
+      const stampSubText = document.getElementById('stampSubText');
+      const shimmerOverlay = document.getElementById('shimmerOverlay');
+      const launchBar = document.getElementById('launchBar');
+      const launchBtn = document.getElementById('launchBtn');
+      const replayLaunchBtn = document.getElementById('replayLaunchBtn');
+      const resetWorkshopBtn = document.getElementById('resetWorkshopBtn');
+      const messageCard = document.getElementById('messageCard');
+      const bayCards = Array.from(document.querySelectorAll('.bay-card'));
+
+      // SVG Layer References
+      const sleighBody = document.getElementById('sleighBody');
+      const sleighTrim = document.getElementById('sleighTrim');
+      const damageLayer = document.getElementById('damageLayer');
+      const damagedRunnerLayer = document.getElementById('damagedRunnerLayer');
+      const newRunnerLayer = document.getElementById('newRunnerLayer');
+      const estimatorLayer = document.getElementById('estimatorLayer');
+      const partsTray = document.getElementById('partsTray');
+      const glossLayer = document.getElementById('glossLayer');
+      const gleamSparkles = document.getElementById('gleamSparkles');
+
+      // Toast helper
+      function showToast(msg, variant = '') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast' + (variant ? ' toast-' + variant : '');
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.35s ease';
+          setTimeout(() => el.remove(), 360);
+        }, 3200);
+      }
+
+      // Trigger Shimmer Sweep
+      function triggerShimmer() {
+        shimmerOverlay.classList.remove('sweeping');
+        void shimmerOverlay.offsetWidth;
+        shimmerOverlay.classList.add('sweeping');
+      }
+
+      // Trigger Giant Mark's QC Stamp
+      function triggerQCStamp(fromButton = false) {
+        audio.playStampThwack();
+        triggerShimmer();
+        if (fromButton) {
+          state.stampCount++;
+          const rating = gleamRatings[Math.min(state.stampCount - 1, gleamRatings.length - 1)];
+          gleamBadge.textContent = `GLEAM RATING: ${rating}`;
+          gleamBadge.classList.add('visible');
+          stampSubText.textContent = `GLEAM RATING: ${rating} • STEER GLOUCESTER`;
+          showToast(`✅ Mark's QC Stamp applied! Gleam Rating: ${rating}`, 'success');
+        }
+        giantStamp.classList.remove('stamped');
+        void giantStamp.offsetWidth;
+        giantStamp.classList.add('stamped');
+
+        const rect = stageContainer.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 'confetti', 34);
+      }
+
+      // Clock In Button
+      clockInBtn.addEventListener('click', () => {
+        audio.init();
+        audio.playClockIn();
+        clockInOverlay.classList.add('hidden');
+        spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 'spark', 28);
+        showToast('🕒 Clocked in at Steer Gloucester Bay 1! Start with Bay 1: Estimators.', 'success');
+      });
+
+      // Update Job Board UI
+      function updateBayCardsUI() {
+        const pct = Math.round((state.completedBays / 5) * 100);
+        progressText.textContent = `WORKSHOP COMPLETION: ${pct}%`;
+        progressFill.style.width = `${pct}%`;
+
+        bayCards.forEach((card) => {
+          const num = parseInt(card.dataset.bay, 10);
+          const badge = card.querySelector('.bay-badge');
+          card.classList.remove('active-next', 'completed');
+
+          if (num <= state.completedBays) {
+            card.classList.add('completed');
+            badge.className = 'bay-badge badge-done';
+            badge.textContent = 'SIGNED OFF ✓';
+          } else if (num === state.completedBays + 1) {
+            card.classList.add('active-next');
+            badge.className = 'bay-badge badge-next';
+            badge.textContent = 'NEXT';
+          } else {
+            badge.className = 'bay-badge badge-pending';
+            badge.textContent = 'PENDING';
+          }
+        });
+
+        if (state.completedBays === 5) {
+          launchBar.classList.add('visible');
+        } else {
+          launchBar.classList.remove('visible');
+        }
+      }
+
+      // Handle clicking each Bay
+      bayCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const bayNum = parseInt(card.dataset.bay, 10);
+          const rect = stageContainer.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.55;
+
+          if (bayNum <= state.completedBays) {
+            showToast(`Bay ${bayNum} is already signed off!`, 'success');
+            return;
+          }
+
+          if (bayNum > state.completedBays + 1) {
+            const outOfOrderQuips = {
+              2: 'Hold on! The Estimators haven’t even finished arguing with Reindeer Mutual!',
+              3: 'Strip it first! Can’t swing a hammer with the crumpled trim still bolted on!',
+              4: 'Whoa there — Mark will have a fit if you paint over that church-spire dent!',
+              5: 'Steady on! Mark refuses to inspect a half-finished sleigh!'
+            };
+            showToast(`⚠️ ${outOfOrderQuips[bayNum] || 'Complete the bays in order (1 → 5)!'}`, 'red');
+            return;
+          }
+
+          // Sign off the bay!
+          state.completedBays = bayNum;
+          updateBayCardsUI();
+
+          if (bayNum === 1) {
+            audio.playBay1Estimators();
+            estimatorLayer.classList.remove('hidden-layer');
+            spawnBurst(cx, cy, 'confetti', 20);
+            showToast('📋 Bay 1 Signed Off: Authorised by Reindeer Mutual!', 'success');
+          } else if (bayNum === 2) {
+            audio.playBay2StripFitters();
+            estimatorLayer.classList.add('hidden-layer');
+            damagedRunnerLayer.classList.add('hidden-layer');
+            partsTray.classList.remove('hidden-layer');
+            spawnBurst(cx, cy, 'bolt', 26);
+            showToast('🔧 Bay 2 Signed Off: Damaged runners & brackets bagged and tagged!', 'success');
+          } else if (bayNum === 3) {
+            audio.playBay3PanelBeater();
+            stageContainer.classList.remove('hammer-active');
+            void stageContainer.offsetWidth;
+            stageContainer.classList.add('hammer-active');
+            damageLayer.classList.add('hidden-layer');
+            sleighBody.setAttribute('fill', 'url(#bareMetalGrad)');
+            spawnBurst(cx, cy, 'spark', 38);
+            showToast('🔨 Bay 3 Signed Off: Spire dent pulled out to perfection — CLANG!', 'success');
+          } else if (bayNum === 4) {
+            audio.playBay4Painters();
+            stageContainer.classList.remove('spray-active');
+            void stageContainer.offsetWidth;
+            stageContainer.classList.add('spray-active');
+            sleighBody.setAttribute('fill', 'url(#candyRedGrad)');
+            sleighTrim.setAttribute('stroke', 'url(#goldBrassGrad)');
+            glossLayer.classList.remove('hidden-layer');
+            newRunnerLayer.classList.remove('hidden-layer');
+            spawnBurst(cx, cy, 'confetti', 28);
+            showToast('🎨 Bay 4 Signed Off: Candy Apple Red & Festive Pearl Clearcoat gleaming!', 'success');
+          } else if (bayNum === 5) {
+            audio.playBay5MarkQC();
+            stageContainer.classList.remove('beam-active');
+            void stageContainer.offsetWidth;
+            stageContainer.classList.add('beam-active');
+            gleamSparkles.classList.remove('hidden-layer');
+            gleamBadge.classList.add('visible');
+            setTimeout(() => triggerQCStamp(false), 820);
+            showToast('✨ Bay 5 Signed Off: Mark says it gleams! Ready to open Bay 1 doors!', 'success');
+          }
+        });
+      });
+
+      // Sleigh Launch Sequence
+      function runSleighLaunch() {
+        state.launched = true;
+        launchBtn.style.display = 'none';
+        replayLaunchBtn.style.display = 'inline-block';
+
+        // Reset animation classes first for replay
+        stageContainer.classList.remove('doors-open', 'sleigh-launching');
+        void stageContainer.offsetWidth;
+
+        // 1. Open roller shutter doors
+        audio.playRollerDoor();
+        stageContainer.classList.add('doors-open');
+        showToast('🚪 Opening Steer Gloucester Bay 1 doors...', 'success');
+
+        // 2. Blast sleigh into the Gloucester night sky + Air-tool Christmas tune + Fireworks
+        setTimeout(() => {
+          stageContainer.classList.add('sleigh-launching');
+          audio.playMerryChristmasAirTool();
+          launchFireworksShow();
+          messageCard.classList.add('highlighted');
+          showToast('🎅 SLEIGH LAUNCHED! Cleared Gloucester Cathedral with room to spare!', 'success');
+        }, 1250);
+      }
+
+      launchBtn.addEventListener('click', runSleighLaunch);
+      replayLaunchBtn.addEventListener('click', runSleighLaunch);
+
+      // Reset Workshop
+      resetWorkshopBtn.addEventListener('click', () => {
+        state.completedBays = 0;
+        state.launched = false;
+        state.stampCount = 0;
+
+        stageContainer.classList.remove('doors-open', 'sleigh-launching', 'beam-active', 'hammer-active', 'spray-active');
+        sleighBody.setAttribute('fill', 'url(#dullRedGrad)');
+        sleighTrim.setAttribute('stroke', '#b45309');
+        damageLayer.classList.remove('hidden-layer');
+        damagedRunnerLayer.classList.remove('hidden-layer');
+        newRunnerLayer.classList.add('hidden-layer');
+        estimatorLayer.classList.add('hidden-layer');
+        partsTray.classList.add('hidden-layer');
+        glossLayer.classList.add('hidden-layer');
+        gleamSparkles.classList.add('hidden-layer');
+        gleamBadge.classList.remove('visible');
+        messageCard.classList.remove('highlighted');
+
+        launchBtn.style.display = 'inline-block';
+        replayLaunchBtn.style.display = 'none';
+        updateBayCardsUI();
+        showToast('🔧 Workshop reset — ready for another emergency sleigh refit!');
+      });
+
+      // Easter Egg: Tea Station / Kettle
+      document.getElementById('kettleBtn').addEventListener('click', () => {
+        audio.playKettle();
+        const quip = kettleQuips[state.kettleCount % kettleQuips.length];
+        state.kettleCount++;
+        showToast(quip);
+      });
+
+      // Easter Egg: Mark's QC Stamp
+      document.getElementById('qcStampBtn').addEventListener('click', () => {
+        triggerQCStamp(true);
+      });
+
+      // Mute / Audio Toggle
+      const muteBtn = document.getElementById('muteBtn');
+      muteBtn.addEventListener('click', () => {
+        const isMuted = audio.toggleMute();
+        muteBtn.classList.toggle('muted', isMuted);
+        muteBtn.textContent = isMuted ? '🔇 Muted' : '🔊 Audio On';
+      });
+
+      // Interactive tap on workshop stage for flying nuts, bolts & sparks
+      stageContainer.addEventListener('click', (e) => {
+        const type = Math.random() > 0.5 ? 'spark' : 'bolt';
+        spawnBurst(e.clientX, e.clientY, type, 14);
+      });
+    })();
+  </script>
+</body>
+</html>
